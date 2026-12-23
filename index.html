@@ -1,0 +1,215 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Master Fitness gift pack</title>
+<meta name="claude:search" content="Interactive booster-pack opening page for a gym promotion. Drag to tear open a Christmas gift pack, a One Day Pass card slides out with a holographic finish (common, rare or ultra), then tap to flip it to the details side. Dark navy and gold, trading-card style, like opening a Pokémon pack.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one centred stage. A portrait pack is torn open at the top, a landscape pass card rises out, the pack drops away and the card scales up to fill the width. */
+:root{
+  --ink:#050d24;          /* page ground */
+  --ink-2:#0b2160;        /* spotlight blue */
+  --gold:#f5c542;         /* accent */
+  --gold-deep:#a76f0a;
+  --snow:#ffffff;
+  --font:'Prompt',system-ui,-apple-system,'Segoe UI',sans-serif;
+
+  --w:min(78vw,360px,calc((100dvh - 210px)*.75));  /* pack width */
+  --h:calc(var(--w)*4/3);                          /* pack is 3:4 */
+  --cut:.125;                                      /* share of the pack height that tears off */
+  --cw:calc(var(--w)*.86);                         /* card width before it scales up */
+  --ch:calc(var(--cw)*760/2068);                   /* card is 2068:760 */
+  --fs:2;                                          /* set from script */
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:radial-gradient(ellipse at 50% -10%,var(--ink-2) 0%,#071845 40%,var(--ink) 100%) fixed var(--ink);
+  color:var(--snow);font-family:var(--font);overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding-block:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.flake{position:absolute;top:-20px;color:#fff;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,112vh)}}
+
+h1{position:relative;z-index:2;text-align:center;font-weight:800;font-style:italic;line-height:1.05;
+  font-size:clamp(26px,7vw,40px);text-wrap:balance;text-shadow:0 3px 0 #0a1a4a,0 8px 24px #0009}
+[hidden]{display:none!important}
+h1 b{display:block;font-size:.62em;font-style:normal;letter-spacing:.02em;text-shadow:none;
+  background:linear-gradient(180deg,#fff3b8,var(--gold) 55%,#b9821c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #0007)}
+.hint{position:relative;z-index:2;min-height:1.6em;font-size:15px;text-align:center;opacity:.92;text-wrap:balance}
+.hint.pulse{animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+
+/* ---------- pack ---------- */
+.stage{position:relative;z-index:2;width:var(--w);height:var(--h);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.stage.done{cursor:pointer}
+.part{position:absolute;left:0;width:var(--w);overflow:hidden;
+  background:url(pack-front.jpg) no-repeat;background-size:var(--w) var(--h)}
+.part::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;
+  background:linear-gradient(105deg,#fff0 28%,#fff6 48%,#fff0 64%)}
+.top{top:0;height:calc(var(--h)*var(--cut));background-position:top;z-index:4;border-radius:12px 12px 0 0;
+  transform-origin:0 100%;filter:drop-shadow(0 6px 8px #0007)}
+.body{bottom:0;height:calc(var(--h)*(1 - var(--cut)));background-position:bottom;z-index:3;border-radius:0 0 12px 12px;
+  box-shadow:0 24px 50px #000a}
+.crimp{position:absolute;left:0;right:0;height:12px;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#0000 0 3px,#0003 3px 4px,#fff2 4px 6px)}
+.top .crimp{top:0}
+.cutline{position:absolute;left:10px;right:10px;bottom:2px;border-top:2px dashed #ffffffcc;z-index:5}
+.cutline::before{content:"✂";position:absolute;left:-2px;top:-15px;font-size:17px;color:#fff;text-shadow:0 0 6px #000}
+.cutline::after{content:"ลากไปทางขวา";position:absolute;right:2px;top:-17px;font-size:11px;letter-spacing:.04em;color:#fff;text-shadow:0 1px 4px #000}
+.top.back{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.top.gone{transition:transform .8s cubic-bezier(.3,.7,.4,1),opacity .8s;transform:translate(70%,-260%) rotate(40deg);opacity:0}
+.body.drop{transition:transform .8s cubic-bezier(.5,0,.8,.4),opacity .8s;transform:translateY(130%);opacity:0}
+
+/* ---------- card ---------- */
+.card{position:absolute;left:50%;top:50%;z-index:2;width:var(--cw);height:var(--ch);
+  margin:calc(var(--ch)/-2) 0 0 calc(var(--cw)/-2);perspective:1000px;opacity:0;
+  transition:transform .9s cubic-bezier(.2,.9,.3,1.05),opacity .25s}
+.card.show{opacity:1}
+.card.rise{transform:translateY(calc(var(--h)*-.4))}
+.card.center{z-index:6;transform:translateY(0) scale(var(--fs))}
+.tilt{width:100%;height:100%;transform-style:preserve-3d;
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s}
+.card.settle .tilt{transition:transform .35s}
+.flip{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.8,.2,1)}
+.card.flipped .flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:1.84%/5%;box-shadow:0 6px 18px #000b}
+.face img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.face.back{transform:rotateY(180deg)}
+.glare,.shine{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.glare{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#fffb,#fff0 42%);mix-blend-mode:soft-light}
+.shine{opacity:0;mix-blend-mode:color-dodge;
+  background:linear-gradient(115deg,#ff0080,#ff8c00,#ffe600,#00e676,#00b0ff,#d500f9,#ff0080);
+  background-size:300% 300%;background-position:var(--bx,50%) var(--by,50%)}
+.r-rare .shine{opacity:.3;filter:sepia(1) saturate(3) hue-rotate(2deg)}
+.r-ultra .shine{opacity:.62;filter:saturate(1.2)}
+
+/* ---------- result + controls ---------- */
+.badge{position:relative;z-index:2;display:inline-flex;gap:10px;align-items:baseline;font-size:13px;font-weight:600;letter-spacing:.08em;
+  padding:5px 14px;border-radius:99px;background:#ffffff17;border:1px solid #ffffff30;font-variant-numeric:tabular-nums}
+.badge b{font-weight:800}
+.badge.rare b{color:var(--gold)}
+.badge.ultra b{background:linear-gradient(90deg,#ff7ab8,#ffe600,#4dd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{position:relative;z-index:2;border:0;border-radius:99px;padding:11px 26px;cursor:pointer;
+  font:800 16px var(--font);color:#3a2600;background:linear-gradient(180deg,#ffe58a,var(--gold) 60%,#e8a91c);
+  box-shadow:0 4px 0 var(--gold-deep),0 10px 22px #0008;transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold-deep)}
+.btn:focus-visible,.stage:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
+.spark{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;z-index:8;pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){
+  .flake{display:none}.hint.pulse{animation:none}
+  .card,.flip,.tilt,.top.gone,.body.drop{transition-duration:.01s!important}
+}
+</style>
+
+<div id="snow" aria-hidden="true"></div>
+<div class="flash" id="flash"></div>
+
+<h1>Christmas <b>Special Gift</b></h1>
+<div class="hint pulse" id="hint" aria-live="polite">ลากฉีกตามเส้นประไปทางขวา หรือแตะที่ซอง</div>
+
+<div class="stage" id="stage" tabindex="0" role="button" aria-label="ฉีกซองของขวัญ">
+  <div class="card" id="card">
+    <div class="tilt"><div class="flip">
+      <div class="face front"><img src="card-front.jpg" alt="One Day Pass มูลค่า 500 บาท Master Fitness 101"><div class="shine"></div><div class="glare"></div></div>
+      <div class="face back"><img src="card-back.jpg" alt="รายละเอียดการใช้บริการ One Day Pass"><div class="shine"></div><div class="glare"></div></div>
+    </div></div>
+  </div>
+  <div class="part body" id="body"><div class="crimp" style="bottom:0"></div></div>
+  <div class="part top" id="top"><div class="crimp"></div><div class="cutline"></div></div>
+</div>
+
+<div class="badge" id="badge" hidden><b id="rarLabel"></b><span id="serial"></span></div>
+<button class="btn" id="again" hidden>ฉีกซองใหม่</button>
+
+<script>
+/* ===== ตั้งค่า =====
+   RARITY : โอกาสสุ่มความวิบวับของการ์ด (w รวมกัน 100). ทุกใบได้ One Day Pass เหมือนกัน เปลี่ยนแค่เอฟเฟกต์โฮโลแกรม
+   CARD_MAX : ความกว้างสูงสุดของการ์ดตอนขยาย (px) */
+var RARITY=[{k:'common',label:'COMMON',w:70},{k:'rare',label:'RARE',w:25},{k:'ultra',label:'ULTRA HOLO',w:5}];
+var CARD_MAX=700;
+
+var $=function(id){return document.getElementById(id)};
+var stage=$('stage'),top_=$('top'),body_=$('body'),card=$('card'),hint=$('hint'),again=$('again'),badge=$('badge');
+var root=document.documentElement,state='idle';
+
+/* หิมะ */
+(function(){var s=$('snow');for(var i=0;i<26;i++){var f=document.createElement('div');f.className='flake';f.textContent='❄';
+  f.style.left=Math.random()*100+'vw';f.style.fontSize=(8+Math.random()*14)+'px';
+  f.style.animationDuration=(8+Math.random()*9)+'s';f.style.animationDelay=(-Math.random()*14)+'s';s.appendChild(f)}})();
+
+/* ขนาดการ์ดตอนขยาย */
+function fit(){var cw=card.offsetWidth||1;root.style.setProperty('--fs',Math.max(1,Math.min(innerWidth-32,CARD_MAX)/cw))}
+addEventListener('resize',fit);fit();
+
+function pick(){var r=Math.random()*100;for(var i=0;i<RARITY.length;i++){if((r-=RARITY[i].w)<0)return RARITY[i]}return RARITY[0]}
+function jag(top){var n=20,p=[];for(var i=0;i<=n;i++){var y=top?(95+Math.random()*5):(Math.random()*5);p.push((i*100/n)+'% '+y+'%')}
+  return top?'polygon(0 0,100% 0,'+p.reverse().join(',')+')':'polygon('+p.join(',')+',100% 100%,0 100%)'}
+function burst(){for(var i=0;i<28;i++){var s=document.createElement('div');s.className='spark';
+  s.style.background=['#ffe58a','#fff','#19b8ff','#ff5470'][i%4];stage.appendChild(s);
+  var a=Math.random()*6.283,d=90+Math.random()*160;
+  s.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px) scale(0)',opacity:0}],
+    {duration:900+Math.random()*500,easing:'ease-out'}).onfinish=(function(el){return function(){el.remove()}})(s)}}
+
+/* ฉีกซอง */
+var sx=0,drag=false,moved=0;
+function prog(p){top_.style.transform='rotate('+(-p*22)+'deg) translate('+(p*14)+'px,'+(-p*6)+'px)'}
+stage.addEventListener('pointerdown',function(e){if(state!=='idle')return;drag=true;sx=e.clientX;moved=0;top_.classList.remove('back');try{stage.setPointerCapture(e.pointerId)}catch(_){}});
+stage.addEventListener('pointermove',function(e){
+  if(state==='idle'&&drag){var dx=e.clientX-sx;moved=Math.max(moved,Math.abs(dx));prog(Math.min(Math.max(dx/(stage.offsetWidth*.75),0),1))}
+  else if(state==='revealed')tilt(e)});
+stage.addEventListener('pointerup',function(e){
+  if(state==='idle'&&drag){drag=false;var dx=e.clientX-sx;
+    if(moved<8||dx>stage.offsetWidth*.45)tear();else{top_.classList.add('back');top_.style.transform=''}}});
+stage.addEventListener('pointercancel',function(){if(state==='idle'){drag=false;top_.classList.add('back');top_.style.transform=''}});
+stage.addEventListener('pointerleave',function(){if(state==='revealed')untilt()});
+stage.addEventListener('click',function(){if(state==='revealed')flip()});
+stage.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();if(state==='idle')tear();else if(state==='revealed')flip()});
+
+function tear(){
+  state='tearing';hint.classList.remove('pulse');hint.textContent='';
+  var r=pick();fit();
+  card.className='card r-'+r.k;
+  $('rarLabel').textContent=r.label;
+  $('serial').textContent='No. '+String(1000+Math.floor(Math.random()*9000));
+  badge.className='badge '+(r.k==='common'?'':r.k);
+  top_.style.clipPath=jag(true);body_.style.clipPath=jag(false);
+  top_.style.transform='';top_.classList.add('gone');
+  $('flash').animate([{opacity:.85},{opacity:0}],{duration:500});
+  burst();
+  setTimeout(function(){card.classList.add('show','rise')},350);
+  setTimeout(function(){body_.classList.add('drop')},950);
+  setTimeout(function(){card.classList.add('center','settle');stage.classList.add('done');stage.setAttribute('aria-label','พลิกการ์ด');
+    state='revealed';badge.hidden=false;again.hidden=false;
+    hint.textContent='แตะการ์ดเพื่อดูรายละเอียดด้านหลัง';hint.classList.add('pulse')},1550);
+}
+function flip(){
+  var f=card.classList.toggle('flipped');hint.classList.remove('pulse');
+  hint.textContent=f?'แสดงบัตรนี้ที่เคาน์เตอร์ก่อนใช้บริการ · แตะอีกครั้งเพื่อพลิกกลับ':'แตะการ์ดเพื่อดูรายละเอียดด้านหลัง';
+  if(f)burst();
+}
+function tilt(e){
+  var r=card.getBoundingClientRect();
+  var x=Math.min(Math.max((e.clientX-r.left)/r.width,0),1),y=Math.min(Math.max((e.clientY-r.top)/r.height,0),1),s=card.style;
+  var flipped=card.classList.contains('flipped');
+  s.setProperty('--ry',((x-.5)*(flipped?-24:24))+'deg');s.setProperty('--rx',((.5-y)*20)+'deg');
+  s.setProperty('--mx',x*100+'%');s.setProperty('--my',y*100+'%');s.setProperty('--bx',x*100+'%');s.setProperty('--by',y*100+'%');
+}
+function untilt(){var s=card.style;s.setProperty('--rx','0deg');s.setProperty('--ry','0deg');s.setProperty('--mx','50%');s.setProperty('--my','50%')}
+again.addEventListener('click',function(){
+  card.className='card';card.removeAttribute('style');
+  top_.className='part top';top_.style.transform='';top_.style.clipPath='';
+  body_.className='part body';body_.style.clipPath='';
+  stage.classList.remove('done');stage.setAttribute('aria-label','ฉีกซองของขวัญ');
+  badge.hidden=true;again.hidden=true;state='idle';fit();
+  hint.textContent='ลากฉีกตามเส้นประไปทางขวา หรือแตะที่ซอง';hint.classList.add('pulse');
+});
+</script>
+
+</body></html>
