@@ -12,7 +12,7 @@
   --snow:#ffffff;
   --font:'Prompt',system-ui,-apple-system,'Segoe UI',sans-serif;
 
-  --w:min(78vw,360px,calc((100dvh - 210px)*.75));  /* pack width */
+  --w:min(78vw,360px,max(140px,calc((100dvh - 300px)*.75)));  /* pack width */
   --h:calc(var(--w)*4/3);                          /* pack is 3:4 */
   --cut:.125;                                      /* share of the pack height that tears off */
   --cw:calc(var(--w)*.86);                         /* card width before it scales up */
@@ -21,10 +21,11 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html{min-height:100%;overflow-x:hidden}
 body{
+  min-height:100svh;height:auto;overflow-x:hidden;overflow-y:auto;
   background:radial-gradient(ellipse at 50% -10%,var(--ink-2) 0%,#071845 40%,var(--ink) 100%) fixed var(--ink);
-  color:var(--snow);font-family:var(--font);overflow:hidden;
+  color:var(--snow);font-family:var(--font);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
   padding-block:16px;
   padding-left:max(16px,env(safe-area-inset-left,0px));
@@ -95,13 +96,23 @@ h1 b{display:block;font-size:.62em;font-style:normal;letter-spacing:.02em;text-s
 .badge.rare b{color:var(--gold)}
 .badge.ultra b{background:linear-gradient(90deg,#ff7ab8,#ffe600,#4dd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .btn{position:relative;z-index:2;border:0;border-radius:99px;padding:11px 26px;cursor:pointer;
-  font:800 16px var(--font);color:#3a2600;background:linear-gradient(180deg,#ffe58a,var(--gold) 60%,#e8a91c);
+  min-height:48px;font:800 16px var(--font);color:#3a2600;background:linear-gradient(180deg,#ffe58a,var(--gold) 60%,#e8a91c);
   box-shadow:0 4px 0 var(--gold-deep),0 10px 22px #0008;transition:transform .1s}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold-deep)}
 .btn:focus-visible,.stage:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;max-width:440px}
+.btn.secondary{color:#fff;background:#ffffff14;border:1px solid #ffffff55;box-shadow:0 4px 0 #0005,0 10px 22px #0005}
+.btn:disabled{opacity:.7;cursor:wait}
+.save-status{position:relative;z-index:2;min-height:1.3em;font-size:12px;text-align:center;opacity:.9}
 .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
 .spark{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;z-index:8;pointer-events:none}
 
+@media(max-width:600px){
+  body{gap:10px;padding-block:12px}
+  .hint{font-size:14px}
+  .actions{gap:10px;padding-inline:4px}
+  .actions .btn{flex:1 1 150px;padding-inline:14px;font-size:15px}
+}
 @media (prefers-reduced-motion:reduce){
   .flake{display:none}.hint.pulse{animation:none}
   .card,.flip,.tilt,.top.gone,.body.drop{transition-duration:.01s!important}
@@ -126,7 +137,11 @@ h1 b{display:block;font-size:.62em;font-style:normal;letter-spacing:.02em;text-s
 </div>
 
 <div class="badge" id="badge" hidden><b id="rarLabel"></b><span id="serial"></span></div>
-<button class="btn" id="again" hidden>ฉีกซองใหม่</button>
+<div class="actions">
+  <button class="btn" id="save" type="button" hidden>บันทึกบัตรลงเครื่อง</button>
+  <button class="btn secondary" id="again" type="button" hidden>ฉีกซองใหม่</button>
+</div>
+<div class="save-status" id="saveStatus" aria-live="polite"></div>
 
 <script>
 /* ===== ตั้งค่า =====
@@ -137,7 +152,13 @@ var CARD_MAX=700;
 
 var $=function(id){return document.getElementById(id)};
 var stage=$('stage'),top_=$('top'),body_=$('body'),card=$('card'),hint=$('hint'),again=$('again'),badge=$('badge');
-var root=document.documentElement,state='idle';
+var saveButton=$('save'),saveStatus=$('saveStatus'),root=document.documentElement,state='idle',currentSerial='';
+body_.addEventListener('transitionend',function(e){
+  if(e.propertyName==='transform'&&body_.classList.contains('drop'))body_.style.display='none';
+});
+top_.addEventListener('transitionend',function(e){
+  if(e.propertyName==='transform'&&top_.classList.contains('gone'))top_.style.display='none';
+});
 
 /* หิมะ */
 (function(){var s=$('snow');for(var i=0;i<26;i++){var f=document.createElement('div');f.className='flake';f.textContent='❄';
@@ -177,7 +198,8 @@ function tear(){
   var r=pick();fit();
   card.className='card r-'+r.k;
   $('rarLabel').textContent=r.label;
-  $('serial').textContent='No. '+String(1000+Math.floor(Math.random()*9000));
+  currentSerial=String(1000+Math.floor(Math.random()*9000));
+  $('serial').textContent='No. '+currentSerial;
   badge.className='badge '+(r.k==='common'?'':r.k);
   top_.style.clipPath=jag(true);body_.style.clipPath=jag(false);
   top_.style.transform='';top_.classList.add('gone');
@@ -187,6 +209,7 @@ function tear(){
   setTimeout(function(){body_.classList.add('drop')},950);
   setTimeout(function(){card.classList.add('center','settle');stage.classList.add('done');stage.setAttribute('aria-label','พลิกการ์ด');
     state='revealed';badge.hidden=false;again.hidden=false;
+    saveButton.hidden=false;
     hint.textContent='แตะการ์ดเพื่อดูรายละเอียดด้านหลัง';hint.classList.add('pulse')},1550);
 }
 function flip(){
@@ -202,12 +225,64 @@ function tilt(e){
   s.setProperty('--mx',x*100+'%');s.setProperty('--my',y*100+'%');s.setProperty('--bx',x*100+'%');s.setProperty('--by',y*100+'%');
 }
 function untilt(){var s=card.style;s.setProperty('--rx','0deg');s.setProperty('--ry','0deg');s.setProperty('--mx','50%');s.setProperty('--my','50%')}
+function waitForImage(image){
+  if(image.complete)return image.naturalWidth?Promise.resolve(image):Promise.reject(new Error('โหลดภาพบัตรไม่สำเร็จ'));
+  return new Promise(function(resolve,reject){
+    image.addEventListener('load',function(){resolve(image)},{once:true});
+    image.addEventListener('error',function(){reject(new Error('โหลดภาพบัตรไม่สำเร็จ'))},{once:true});
+  });
+}
+async function savePass(){
+  saveButton.disabled=true;saveButton.textContent='กำลังเตรียมบัตร...';saveStatus.textContent='';
+  try{
+    var front=document.querySelector('.face.front img'),back=document.querySelector('.face.back img');
+    await Promise.all([waitForImage(front),waitForImage(back)]);
+    var padding=48,gap=36,footer=132,width=Math.max(front.naturalWidth,back.naturalWidth)+padding*2;
+    var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    if(!ctx)throw new Error('เบราว์เซอร์ไม่รองรับการสร้างรูปบัตร');
+    canvas.width=width;
+    canvas.height=padding+front.naturalHeight+gap+back.naturalHeight+footer;
+    ctx.fillStyle='#071845';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(front,padding,padding);
+    var backY=padding+front.naturalHeight+gap;
+    ctx.drawImage(back,padding,backY);
+    var footerY=backY+back.naturalHeight;
+    ctx.textAlign='center';ctx.fillStyle='#f5c542';
+    ctx.font='800 38px system-ui, sans-serif';ctx.fillText('MASTER FITNESS 101',width/2,footerY+52);
+    ctx.fillStyle='#ffffff';ctx.font='600 30px system-ui, sans-serif';
+    ctx.fillText('ONE DAY PASS  ·  No. '+currentSerial+'  ·  500 บาท',width/2,footerY+100);
+    var blob=await new Promise(function(resolve,reject){
+      canvas.toBlob(function(value){if(value)resolve(value);else reject(new Error('สร้างไฟล์รูปบัตรไม่สำเร็จ'))},'image/png');
+    });
+    var filename='master-fitness-one-day-pass-'+currentSerial+'.png';
+    if(typeof File!=='undefined'&&navigator.canShare&&navigator.share){
+      var file=new File([blob],filename,{type:'image/png'});
+      if(navigator.canShare({files:[file]})){
+        saveStatus.textContent='เลือกบันทึกไปยัง Files หรือ Photos ในเมนูแชร์';
+        await navigator.share({files:[file],title:'Master Fitness One Day Pass',text:'บัตร One Day Pass หมายเลข '+currentSerial});
+        saveStatus.textContent='ส่งไฟล์บัตรไปยังแอปที่เลือกแล้ว';
+        return;
+      }
+    }
+    var url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},60000);
+    saveStatus.textContent='ดาวน์โหลดบัตรด้านหน้าและหลังแล้ว';
+  }catch(error){
+    if(error.name==='AbortError'){saveStatus.textContent='ยกเลิกการแชร์แล้ว บัตรยังไม่ได้บันทึก'}
+    else{console.error('บันทึกบัตรไม่สำเร็จ',error);saveStatus.textContent='บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง'}
+  }finally{
+    saveButton.disabled=false;saveButton.textContent='บันทึกบัตรลงเครื่อง';
+  }
+}
+saveButton.addEventListener('click',savePass);
 again.addEventListener('click',function(){
   card.className='card';card.removeAttribute('style');
-  top_.className='part top';top_.style.transform='';top_.style.clipPath='';
-  body_.className='part body';body_.style.clipPath='';
+  top_.className='part top';top_.style.transform='';top_.style.clipPath='';top_.style.display='';
+  body_.className='part body';body_.style.clipPath='';body_.style.display='';
   stage.classList.remove('done');stage.setAttribute('aria-label','ฉีกซองของขวัญ');
-  badge.hidden=true;again.hidden=true;state='idle';fit();
+  badge.hidden=true;again.hidden=true;saveButton.hidden=true;saveStatus.textContent='';
+  state='idle';currentSerial='';fit();
   hint.textContent='ลากฉีกตามเส้นประไปทางขวา หรือแตะที่ซอง';hint.classList.add('pulse');
 });
 </script>
